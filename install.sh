@@ -26,7 +26,9 @@ die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 # Rationale: when piped from curl, stdin is this script; sudo and the
 # playbook's password prompt read from the terminal instead.
 TTY=/dev/null
-[ -r /dev/tty ] && TTY=/dev/tty
+# Without a controlling terminal /dev/tty exists but cannot be opened, so
+# check by opening it.
+if (exec </dev/tty) 2>/dev/null; then TTY=/dev/tty; fi
 
 missing=()
 for p in git ansible-core python3-psutil; do
