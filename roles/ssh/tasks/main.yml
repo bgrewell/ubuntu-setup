@@ -1,0 +1,35 @@
+# Installs the OpenSSH server and authorizes ssh_authorized_keys for the
+# current user. Each entry is a GitHub username (its public keys from
+# https://github.com/<user>.keys), an https URL, or a public key line.
+# Keys are only added; keys already in authorized_keys stay.
+
+- name: Install OpenSSH server
+  ansible.builtin.apt:
+    name: openssh-server
+    cache_valid_time: 3600
+  become: true
+
+# Ubuntu starts sshd on demand from ssh.socket.
+- name: Enable SSH
+  ansible.builtin.systemd_service:
+    name: ssh.socket
+    enabled: true
+    state: started
+  become: true
+
+- name: Authorize SSH keys
+  ansible.posix.authorized_key:
+    user: "{{ ansible_facts.user_id }}"
+    key: >-
+      {{ item if (item is match('https://') or item is match('(ssh|ecdsa|sk)-'))
+         else 'https://github.com/' ~ item ~ '.keys' }}
+  loop: "{{ ssh_authorized_keys }}"
+  loop_control:
+    label: "{{ item | truncate(60) }}"
+
+- name: No SSH keys configured
+  ansible.builtin.debug:
+    msg: >-
+      ssh_authorized_keys is empty; no keys authorized. Set it in
+      ~/.config/ubuntu-setup/config.yml or UBUNTU_SETUP_SSH_KEYS.
+  when: ssh_authorized_keys | length == 0

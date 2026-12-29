@@ -17,6 +17,11 @@ terminal_font_size: 12
 # Terminal color theme: a file in themes/, without .yml.
 terminal_theme: graphite
 
+# Keys allowed to SSH in as this user: GitHub usernames, https URLs, or
+# public key lines. Asked for on the first interactive run when unset;
+# UBUNTU_SETUP_SSH_KEYS (comma separated) overrides it.
+ssh_authorized_keys: []
+
 # Firefox extensions installed through Firefox's enterprise policy. The id
 # and the addons.mozilla.org slug are on the extension's AMO page.
 firefox_extensions:

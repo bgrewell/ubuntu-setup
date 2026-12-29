@@ -45,6 +45,8 @@
       tags: [ghostty]
     - role: terminal
       tags: [terminal]
+    - role: ssh
+      tags: [ssh]
     - role: firefox
       tags: [firefox]
     - role: timeshift

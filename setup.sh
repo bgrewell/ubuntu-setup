@@ -44,12 +44,36 @@ if $UPDATE; then
     exec "$ROOT/setup.sh" "${args[@]}"
 fi
 
+# SSH keys: UBUNTU_SETUP_SSH_KEYS wins; otherwise the config's
+# ssh_authorized_keys; otherwise ask once and save the answer to the config.
+# Entries are separated by commas, since a key line contains spaces.
+keys_json() {
+    python3 -c 'import json, re, sys; print(json.dumps([k.strip() for k in re.split(r"[,\n]", sys.argv[1]) if k.strip()]))' "$1"
+}
+SSH_KEYS_JSON=""
+if [ -n "${UBUNTU_SETUP_SSH_KEYS:-}" ]; then
+    SSH_KEYS_JSON="$(keys_json "$UBUNTU_SETUP_SSH_KEYS")"
+elif ! grep -qs '^ssh_authorized_keys:' "$USER_CONFIG" \
+        && { [ ${#TAGS[@]} -eq 0 ] || printf '%s\n' "${TAGS[@]}" | grep -qx ssh; }; then
+    if [ -t 0 ]; then
+        echo "Keys allowed to SSH in to this machine as $(id -un):"
+        echo "  GitHub usernames, https URLs, or public key lines, separated by commas."
+        read -r -p "  Keys (blank for none): " answer
+        mkdir -p "$(dirname "$USER_CONFIG")"
+        echo "ssh_authorized_keys: $(keys_json "$answer")" >>"$USER_CONFIG"
+        say "Saved to $USER_CONFIG"
+    else
+        say "No terminal to ask for SSH keys; set UBUNTU_SETUP_SSH_KEYS or ssh_authorized_keys in $USER_CONFIG"
+    fi
+fi
+
 say "Installing Ansible collections"
 ansible-galaxy collection install -r "$ROOT/requirements.yml" >/dev/null
 
 # shellcheck disable=SC2054 # "localhost," is an inline inventory
 ARGS=(-i localhost, -c local "$ROOT/site.yml")
 [ -f "$USER_CONFIG" ] && ARGS+=(-e "@$USER_CONFIG")
+[ -n "$SSH_KEYS_JSON" ] && ARGS+=(-e "{\"ssh_authorized_keys\": $SSH_KEYS_JSON}")
 [ ${#TAGS[@]} -gt 0 ] && ARGS+=(--tags "$(IFS=,; echo "${TAGS[*]}")")
 # Ask for the sudo password once, only when sudo would need one.
 sudo -n true 2>/dev/null || ARGS+=(--ask-become-pass)
