@@ -45,6 +45,8 @@
       tags: [ghostty]
     - role: terminal
       tags: [terminal]
+    - role: dock
+      tags: [dock]
     - role: ssh
       tags: [ssh]
     - role: firefox

@@ -37,6 +37,7 @@ ubuntu-setup --list         # list roles
 | `fonts` | Installs `font_packages` (JetBrains Mono by default) |
 | `ghostty` | Installs Ghostty and writes its theme and font to `~/.config/ghostty/ubuntu-setup`, loaded from its main config |
 | `terminal` | Sets the theme and font on the default profile of Ptyxis (Ubuntu's terminal since 25.10) and GNOME Terminal |
+| `dock` | Pins `dock_apps` to the Ubuntu dock (Firefox, Files, Ghostty by default) and hides Trash |
 | `ssh` | Installs and enables the OpenSSH server, and adds `ssh_authorized_keys` to `~/.ssh/authorized_keys` (GitHub usernames, URLs, or key lines). Asked for on the first run and saved; `UBUNTU_SETUP_SSH_KEYS` overrides it |
 | `firefox` | Installs Firefox extensions (1Password by default) through `/etc/firefox/policies/policies.json`; Firefox adds them on its next start |
 | `timeshift` | Installs Timeshift when `/` is btrfs on subvolume `@` and `/home` on `@home`; warns on btrfs without that layout, skips otherwise |

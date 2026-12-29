@@ -1,0 +1,21 @@
+# Sets the apps pinned to the Ubuntu dock, in order, and whether the dock
+# shows Trash. Apps that are running still appear while they run.
+
+- name: Skip without a desktop session
+  ansible.builtin.debug:
+    msg: No desktop session bus; dock settings skipped
+  when: not has_session_bus
+
+- name: Set dock
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+  loop:
+    - key: /org/gnome/shell/favorite-apps
+      value: "[{{ dock_apps | map('regex_replace', '^(.*)$', \"'\\1'\") | join(', ') }}]"
+    - key: /org/gnome/shell/extensions/dash-to-dock/show-trash
+      value: "{{ dock_show_trash | lower }}"
+  loop_control:
+    label: "{{ item.key }}"
+  environment: "{{ session_env }}"
+  when: has_session_bus

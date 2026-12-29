@@ -17,6 +17,14 @@ terminal_font_size: 12
 # Terminal color theme: a file in themes/, without .yml.
 terminal_theme: graphite
 
+# Apps pinned to the dock, in order, by .desktop file name (see
+# /usr/share/applications and /var/lib/snapd/desktop/applications).
+dock_apps:
+  - firefox_firefox.desktop
+  - org.gnome.Nautilus.desktop
+  - com.mitchellh.ghostty.desktop
+dock_show_trash: false
+
 # Keys allowed to SSH in as this user: GitHub usernames, https URLs, or
 # public key lines. Asked for on the first interactive run when unset;
 # UBUNTU_SETUP_SSH_KEYS (comma separated) overrides it.
