@@ -6,6 +6,53 @@
 #   terminal_font_size: 13
 #   font_packages: [fonts-firacode]
 
+# Packages from Ubuntu's archive.
+packages:
+  - git
+  - make
+  - just
+  - curl
+  - gpg
+  - python3
+  - python3-venv
+  - python3-pip
+  - python3-dev
+  - pipx
+
+# Vendor apt repositories and the packages each provides. Keys are fetched
+# from key_url; Signed-By pins each repository to its own key.
+apt_repos:
+  - name: github-cli
+    key_url: https://cli.github.com/packages/githubcli-archive-keyring.gpg
+    keyring: /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    uri: https://cli.github.com/packages
+    suites: stable
+    components: main
+    packages: [gh]
+  - name: cloudflared
+    key_url: https://pkg.cloudflare.com/cloudflare-main.gpg
+    keyring: /usr/share/keyrings/cloudflare-main.gpg
+    uri: https://pkg.cloudflare.com/cloudflared
+    suites: any
+    components: main
+    packages: [cloudflared]
+  # Named and keyed as the code package's own setup names it, so the two do
+  # not conflict.
+  - name: vscode
+    key_url: https://packages.microsoft.com/keys/microsoft.asc
+    keyring: /usr/share/keyrings/microsoft.gpg
+    uri: https://packages.microsoft.com/repos/code
+    suites: stable
+    components: main
+    architectures: amd64,arm64,armhf
+    packages: [code]
+
+# JetBrains IDEs from JetBrains' release tarballs. code is the product code
+# in JetBrains' release API.
+jetbrains_ides:
+  - { name: goland, title: GoLand, code: GO }
+  - { name: pycharm, title: PyCharm, code: PCP }
+
 # Claude Code release channel for a fresh install: stable or latest.
 claude_code_channel: stable
 

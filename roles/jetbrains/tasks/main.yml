@@ -1,0 +1,11 @@
+# Installs each IDE in jetbrains_ides from JetBrains' release tarball into
+# /opt/<name>, with a command in /usr/local/bin and a launcher entry, and
+# replaces it when JetBrains publishes a newer build. Close the IDE before an
+# update.
+
+- name: Install JetBrains IDEs
+  ansible.builtin.include_tasks: ide.yml
+  loop: "{{ jetbrains_ides }}"
+  loop_control:
+    loop_var: ide
+    label: "{{ ide.title }}"

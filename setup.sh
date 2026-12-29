@@ -18,7 +18,7 @@ USER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/ubuntu-setup/config.yml"
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
-roles() { sed -n 's/^ *tags: \[\(.*\)\]$/\1/p' "$ROOT/site.yml"; }
+roles() { sed -n 's/^ *tags: \[\(.*\)\]$/\1/p' "$ROOT/site.yml" | grep -vx always; }
 
 UPDATE=false
 EXTRA=()

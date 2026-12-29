@@ -1,0 +1,24 @@
+# Installs herdr with its installer into ~/.local/bin, or runs `herdr update`.
+
+- name: Look for herdr
+  ansible.builtin.stat:
+    path: "{{ home }}/.local/bin/herdr"
+  register: herdr_bin
+
+- name: Install herdr
+  ansible.builtin.shell:
+    cmd: set -o pipefail; curl -fsSL https://herdr.dev/install.sh | sh
+    executable: /bin/bash
+  when: not herdr_bin.stat.exists
+
+- name: Update herdr
+  ansible.builtin.shell:
+    cmd: |
+      before="$(~/.local/bin/herdr --version)"
+      ~/.local/bin/herdr update >/dev/null
+      after="$(~/.local/bin/herdr --version)"
+      echo "$after"
+      [ "$before" = "$after" ] || echo UPDATED
+  register: herdr_update
+  changed_when: "'UPDATED' in herdr_update.stdout"
+  when: herdr_bin.stat.exists

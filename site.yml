@@ -37,6 +37,18 @@
       tags: [always]
 
   roles:
+    - role: packages
+      tags: [packages]
+    - role: apt_repos
+      tags: [apt-repos]
+    - role: go
+      tags: [go]
+    - role: jetbrains
+      tags: [jetbrains]
+    - role: herdr
+      tags: [herdr]
+    - role: codex
+      tags: [codex]
     - role: claude_code
       tags: [claude-code]
     - role: fonts

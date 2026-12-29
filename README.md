@@ -33,6 +33,12 @@ ubuntu-setup --list         # list roles
 
 | Role | What it does |
 |---|---|
+| `packages` | Installs `packages` from Ubuntu's archive: git, make, just, Python 3 with venv, pip and pipx |
+| `apt-repos` | Adds the vendor apt repositories in `apt_repos` and installs from them: `gh` (GitHub CLI), `cloudflared`, VS Code |
+| `go` | Installs the latest Go from go.dev into `/usr/local/go`, replacing an older one; `/usr/local/go/bin` and `~/go/bin` go on PATH for login shells |
+| `jetbrains` | Installs GoLand and PyCharm from JetBrains' release tarballs into `/opt`, with a command and a launcher entry; updates when a newer build is out |
+| `herdr` | Installs herdr with its installer, or runs `herdr update` |
+| `codex` | Installs the OpenAI Codex CLI binary from its latest GitHub release into `~/.local/bin` |
 | `claude-code` | Installs [Claude Code](https://code.claude.com) with the official installer, or runs `claude update` when it is installed |
 | `fonts` | Installs `font_packages` (JetBrains Mono by default) |
 | `ghostty` | Installs Ghostty and writes its theme and font to `~/.config/ghostty/ubuntu-setup`, loaded from its main config |

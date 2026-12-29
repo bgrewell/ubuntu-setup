@@ -1,0 +1,68 @@
+- name: Find the latest {{ ide.title }} release
+  ansible.builtin.uri:
+    url: "https://data.services.jetbrains.com/products/releases?code={{ ide.code }}&latest=true&type=release"
+    return_content: true
+  register: jb_release
+
+- name: Read the installed {{ ide.title }} build
+  ansible.builtin.slurp:
+    src: "/opt/{{ ide.name }}/build.txt"
+  register: jb_installed
+  failed_when: false
+
+- name: Install {{ ide.title }} {{ jb.version }}
+  vars:
+    jb: "{{ jb_release.json[jb_release.json.keys() | first][0] }}"
+  when: >-
+    jb_installed.content is not defined or
+    (jb_installed.content | b64decode | trim | regex_replace('^[A-Z]+-', '')) != jb.build
+  become: true
+  block:
+    - name: Download {{ ide.title }} {{ jb.version }}
+      ansible.builtin.get_url:
+        url: "{{ jb.downloads.linux.link }}"
+        dest: "/var/tmp/{{ ide.name }}.tar.gz"
+        checksum: "sha256:{{ jb.downloads.linux.checksumLink }}"
+        mode: "0644"
+
+    - name: Unpack {{ ide.title }}
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          rm -rf /opt/{{ ide.name }}.new
+          mkdir -p /opt/{{ ide.name }}.new
+          tar -xzf /var/tmp/{{ ide.name }}.tar.gz -C /opt/{{ ide.name }}.new --strip-components=1
+          rm -rf /opt/{{ ide.name }}
+          mv /opt/{{ ide.name }}.new /opt/{{ ide.name }}
+        executable: /bin/bash
+
+  always:
+    - name: Remove the {{ ide.title }} download
+      ansible.builtin.file:
+        path: "/var/tmp/{{ ide.name }}.tar.gz"
+        state: absent
+      become: true
+
+- name: Find the {{ ide.title }} launcher
+  ansible.builtin.shell:
+    cmd: |
+      for f in /opt/{{ ide.name }}/bin/{{ ide.name }} /opt/{{ ide.name }}/bin/{{ ide.name }}.sh; do
+          [ -x "$f" ] && { echo "$f"; exit 0; }
+      done
+      exit 1
+  register: jb_launcher
+  changed_when: false
+
+- name: Link the {{ ide.name }} command
+  ansible.builtin.file:
+    src: "{{ jb_launcher.stdout }}"
+    dest: "/usr/local/bin/{{ ide.name }}"
+    state: link
+  become: true
+
+- name: Add the {{ ide.title }} launcher entry
+  ansible.builtin.template:
+    src: ide.desktop.j2
+    dest: "/usr/share/applications/jetbrains-{{ ide.name }}.desktop"
+    mode: "0644"
+  become: true

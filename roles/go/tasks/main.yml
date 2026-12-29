@@ -1,0 +1,56 @@
+# Installs the latest Go release from go.dev into /usr/local/go, replacing an
+# older one, and puts it and ~/go/bin on PATH for login shells.
+
+- name: Find the latest Go release
+  ansible.builtin.uri:
+    url: https://go.dev/VERSION?m=text
+    return_content: true
+  register: go_latest
+
+- name: Read the installed Go version
+  ansible.builtin.slurp:
+    src: /usr/local/go/VERSION
+  register: go_installed
+  failed_when: false
+
+- name: Install Go {{ go_version }}
+  vars:
+    go_version: "{{ go_latest.content.splitlines() | first }}"
+    go_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+  when: >-
+    go_installed.content is not defined or
+    (go_installed.content | b64decode).splitlines() | first != go_version
+  become: true
+  block:
+    - name: Download Go {{ go_version }}
+      ansible.builtin.get_url:
+        url: "https://go.dev/dl/{{ go_version }}.linux-{{ go_arch }}.tar.gz"
+        dest: "/var/tmp/{{ go_version }}.tar.gz"
+        mode: "0644"
+
+    - name: Remove the previous Go
+      ansible.builtin.file:
+        path: /usr/local/go
+        state: absent
+
+    - name: Unpack Go {{ go_version }}
+      ansible.builtin.unarchive:
+        src: "/var/tmp/{{ go_version }}.tar.gz"
+        dest: /usr/local
+        remote_src: true
+
+  always:
+    - name: Remove the Go download
+      ansible.builtin.file:
+        path: "/var/tmp/{{ go_version }}.tar.gz"
+        state: absent
+      become: true
+
+- name: Put Go on PATH
+  ansible.builtin.copy:
+    dest: /etc/profile.d/go.sh
+    mode: "0644"
+    content: |
+      # Managed by ubuntu-setup.
+      export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"
+  become: true

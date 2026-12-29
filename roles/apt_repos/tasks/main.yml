@@ -1,0 +1,54 @@
+# Adds each vendor apt repository in apt_repos (key and a deb822 .sources
+# file) and installs its packages. A key given as ASCII armor is converted,
+# since apt reads a .gpg keyring as binary.
+
+- name: Add apt repository keys
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      tmp="$(mktemp)"
+      curl -fsSL {{ item.key_url | quote }} -o "$tmp"
+      if grep -q 'BEGIN PGP PUBLIC KEY BLOCK' "$tmp"; then
+          gpg --dearmor --yes -o "$tmp.gpg" "$tmp"; mv "$tmp.gpg" "$tmp"
+      fi
+      if cmp -s "$tmp" {{ item.keyring | quote }}; then
+          rm -f "$tmp"
+      else
+          install -D -m 0644 "$tmp" {{ item.keyring | quote }}; rm -f "$tmp"; echo CHANGED
+      fi
+    executable: /bin/bash
+  loop: "{{ apt_repos }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: repo_keys
+  changed_when: "'CHANGED' in repo_keys.stdout"
+  become: true
+
+- name: Add apt repositories
+  ansible.builtin.copy:
+    dest: "/etc/apt/sources.list.d/{{ item.name }}.sources"
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: {{ item.uri }}
+      Suites: {{ item.suites }}
+      Components: {{ item.components }}
+      Architectures: {{ item.architectures | default('amd64') }}
+      Signed-By: {{ item.keyring }}
+  loop: "{{ apt_repos }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: repo_sources
+  become: true
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+  become: true
+  when: repo_keys is changed or repo_sources is changed
+
+- name: Install packages from vendor repositories
+  ansible.builtin.apt:
+    name: "{{ apt_repos | map(attribute='packages') | flatten }}"
+    cache_valid_time: 3600
+  become: true

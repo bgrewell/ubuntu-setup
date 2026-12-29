@@ -1,0 +1,38 @@
+# Installs the OpenAI Codex CLI's static binary from its latest GitHub
+# release into ~/.local/bin/codex, replacing an older one.
+
+- name: Find the latest Codex release
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/openai/codex/releases/latest
+    return_content: true
+  register: codex_release
+
+- name: Read the installed Codex version
+  ansible.builtin.command: "{{ home }}/.local/bin/codex --version"
+  register: codex_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install Codex {{ codex_version }}
+  vars:
+    codex_version: "{{ codex_release.json.tag_name | regex_replace('^rust-v', '') }}"
+    codex_target: "{{ ansible_facts.architecture }}-unknown-linux-musl"
+  when: codex_installed.rc != 0 or codex_version not in codex_installed.stdout
+  block:
+    - name: Download Codex {{ codex_version }}
+      ansible.builtin.unarchive:
+        src: "https://github.com/openai/codex/releases/download/{{ codex_release.json.tag_name }}/codex-{{ codex_target }}.tar.gz"
+        dest: /var/tmp
+        remote_src: true
+
+    - name: Install the Codex binary
+      ansible.builtin.copy:
+        src: "/var/tmp/codex-{{ codex_target }}"
+        dest: "{{ home }}/.local/bin/codex"
+        mode: "0755"
+
+  always:
+    - name: Remove the Codex download
+      ansible.builtin.file:
+        path: "/var/tmp/codex-{{ codex_target }}"
+        state: absent
