@@ -75,8 +75,10 @@ ARGS=(-i localhost, -c local "$ROOT/site.yml")
 [ -f "$USER_CONFIG" ] && ARGS+=(-e "@$USER_CONFIG")
 [ -n "$SSH_KEYS_JSON" ] && ARGS+=(-e "{\"ssh_authorized_keys\": $SSH_KEYS_JSON}")
 [ ${#TAGS[@]} -gt 0 ] && ARGS+=(--tags "$(IFS=,; echo "${TAGS[*]}")")
-# Ask for the sudo password once, only when sudo would need one.
-sudo -n true 2>/dev/null || ARGS+=(--ask-become-pass)
+# Ask for the sudo password once, unless sudo needs none (NOPASSWD).
+# Rationale: -k ignores credentials cached in this terminal, which
+# Ansible's own sudo calls, made without a terminal, cannot use.
+sudo -k -n true 2>/dev/null || ARGS+=(--ask-become-pass)
 
 export ANSIBLE_CONFIG="$ROOT/ansible.cfg"
 exec ansible-playbook "${ARGS[@]}" "${EXTRA[@]}"
