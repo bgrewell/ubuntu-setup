@@ -1,0 +1,28 @@
+# Installs Claude Code with the official installer when missing, and
+# updates it when present.
+
+- name: Look for Claude Code
+  ansible.builtin.shell: PATH="$HOME/.local/bin:$PATH" command -v claude
+  register: claude_path
+  changed_when: false
+  failed_when: false
+
+- name: Install Claude Code
+  ansible.builtin.shell: >-
+    set -o pipefail;
+    curl -fsSL https://claude.ai/install.sh | bash -s -- {{ claude_code_channel | quote }}
+  args:
+    executable: /bin/bash
+  when: claude_path.rc != 0
+
+- name: Update Claude Code
+  ansible.builtin.shell:
+    cmd: |
+      before="$({{ claude_path.stdout }} --version)"
+      {{ claude_path.stdout }} update >/dev/null
+      after="$({{ claude_path.stdout }} --version)"
+      echo "$after"
+      [ "$before" = "$after" ] || echo UPDATED
+  register: claude_update
+  changed_when: "'UPDATED' in claude_update.stdout"
+  when: claude_path.rc == 0

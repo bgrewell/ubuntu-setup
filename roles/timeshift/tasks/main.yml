@@ -1,0 +1,38 @@
+# Installs Timeshift when the root filesystem is btrfs with the layout
+# Timeshift's btrfs mode supports: / on subvolume @ and /home on @home.
+# On btrfs without that layout it warns instead; off btrfs it does nothing.
+
+- name: Read the root and /home mounts
+  ansible.builtin.shell: |
+    findmnt -no FSTYPE,OPTIONS /
+    findmnt -no FSTYPE,OPTIONS /home || true
+  register: mounts
+  changed_when: false
+
+- name: Check the btrfs layout
+  ansible.builtin.set_fact:
+    root_btrfs: "{{ mounts.stdout_lines[0].startswith('btrfs') }}"
+    root_on_at: "{{ mounts.stdout_lines[0] is search('subvol=/@(,|$)') }}"
+    home_on_at_home: "{{ (mounts.stdout_lines[1] | default('')) is search('subvol=/@home(,|$)') }}"
+
+- name: Not btrfs
+  ansible.builtin.debug:
+    msg: Root filesystem is not btrfs; Timeshift skipped
+  when: not root_btrfs
+
+- name: Warn about an unsupported btrfs layout
+  ansible.builtin.fail:
+    msg: >-
+      Root is btrfs, but Timeshift needs / on subvolume @ and /home on
+      subvolume @home (found: / {{ 'on @' if root_on_at else 'not on @' }},
+      /home {{ 'on @home' if home_on_at_home else 'not on @home' }}).
+      Timeshift was not installed.
+  when: root_btrfs and not (root_on_at and home_on_at_home)
+  ignore_errors: true
+
+- name: Install Timeshift
+  ansible.builtin.apt:
+    name: timeshift
+    cache_valid_time: 3600
+  become: true
+  when: root_btrfs and root_on_at and home_on_at_home

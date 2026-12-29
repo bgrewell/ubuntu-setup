@@ -1,0 +1,25 @@
+- name: Read the default GNOME Terminal profile
+  ansible.builtin.command: gsettings get org.gnome.Terminal.ProfilesList default
+  register: gt_default
+  changed_when: false
+
+- name: Set GNOME Terminal settings
+  vars:
+    profile: "/org/gnome/terminal/legacy/profiles:/:{{ gt_default.stdout | replace(\"'\", '') }}"
+    palette: "[{{ theme.palette | map('regex_replace', '^(.*)$', \"'\\1'\") | join(', ') }}]"
+  community.general.dconf:
+    key: "{{ profile }}/{{ item.key }}"
+    value: "{{ item.value }}"
+  loop:
+    - { key: use-theme-colors, value: "false" }
+    - { key: background-color, value: "'{{ theme.background }}'" }
+    - { key: foreground-color, value: "'{{ theme.foreground }}'" }
+    - { key: palette, value: "{{ palette }}" }
+    - { key: bold-color-same-as-fg, value: "true" }
+    - { key: cursor-colors-set, value: "true" }
+    - { key: cursor-background-color, value: "'{{ theme.cursor }}'" }
+    - { key: cursor-foreground-color, value: "'{{ theme.background }}'" }
+    - { key: use-system-font, value: "false" }
+    - { key: font, value: "'{{ terminal_font }} {{ terminal_font_size }}'" }
+  loop_control:
+    label: "{{ item.key }}"

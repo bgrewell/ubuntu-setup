@@ -1,0 +1,12 @@
+[Palette]
+Name={{ theme.name }}
+{% for section in ['Light', 'Dark'] %}
+
+[{{ section }}]
+Background={{ theme.background }}
+Foreground={{ theme.foreground }}
+Cursor={{ theme.cursor }}
+{% for color in theme.palette %}
+Color{{ loop.index0 }}={{ color }}
+{% endfor %}
+{% endfor %}

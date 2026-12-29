@@ -1,0 +1,17 @@
+# Installs Firefox extensions through Firefox's enterprise policy, which
+# both the Ubuntu snap and a .deb Firefox read from /etc/firefox/policies.
+# Firefox installs a listed extension on its next start.
+
+- name: Create Firefox policy directory
+  ansible.builtin.file:
+    path: /etc/firefox/policies
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Write Firefox policy
+  ansible.builtin.template:
+    src: policies.json.j2
+    dest: /etc/firefox/policies/policies.json
+    mode: "0644"
+  become: true

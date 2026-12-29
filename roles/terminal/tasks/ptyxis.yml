@@ -1,0 +1,44 @@
+- name: Create Ptyxis palette directory
+  ansible.builtin.file:
+    path: "{{ home }}/.local/share/org.gnome.Ptyxis/palettes"
+    state: directory
+    mode: "0755"
+
+- name: Write Ptyxis palette
+  ansible.builtin.template:
+    src: ptyxis.palette.j2
+    dest: "{{ home }}/.local/share/org.gnome.Ptyxis/palettes/ubuntu-setup-{{ terminal_theme }}.palette"
+    mode: "0644"
+
+- name: Read Ptyxis profiles
+  ansible.builtin.shell:
+    cmd: |
+      default="$(gsettings get org.gnome.Ptyxis default-profile-uuid | tr -d "'")"
+      [ -n "$default" ] || default="$(gsettings get org.gnome.Ptyxis profile-uuids | grep -o '[0-9a-f]\{32\}' | head -1 || true)"
+      echo "$default"
+  register: ptyxis_default
+  changed_when: false
+
+# Ptyxis creates its first profile on first launch. Where it has never run,
+# create that profile here so the settings apply from the first window.
+- name: Choose the default Ptyxis profile
+  ansible.builtin.set_fact:
+    ptyxis_uuid: "{{ ptyxis_default.stdout or (lookup('pipe', 'cat /proc/sys/kernel/random/uuid') | replace('-', '')) }}"
+
+- name: Register a new Ptyxis profile
+  community.general.dconf:
+    key: /org/gnome/Ptyxis/profile-uuids
+    value: "['{{ ptyxis_uuid }}']"
+  when: not ptyxis_default.stdout
+
+- name: Set Ptyxis settings
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+  loop:
+    - { key: /org/gnome/Ptyxis/default-profile-uuid, value: "'{{ ptyxis_uuid }}'" }
+    - { key: "/org/gnome/Ptyxis/Profiles/{{ ptyxis_uuid }}/palette", value: "'ubuntu-setup-{{ terminal_theme }}'" }
+    - { key: /org/gnome/Ptyxis/use-system-font, value: "false" }
+    - { key: /org/gnome/Ptyxis/font-name, value: "'{{ terminal_font }} {{ terminal_font_size }}'" }
+  loop_control:
+    label: "{{ item.key }}"

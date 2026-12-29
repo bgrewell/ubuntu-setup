@@ -1,0 +1,10 @@
+# Managed by ubuntu-setup; changes here are overwritten on the next run.
+# Overrides go in ~/.config/ubuntu-setup/config.yml.
+font-family = {{ terminal_font }}
+font-size = {{ terminal_font_size }}
+background = {{ theme.background }}
+foreground = {{ theme.foreground }}
+cursor-color = {{ theme.cursor }}
+{% for color in theme.palette %}
+palette = {{ loop.index0 }}={{ color }}
+{% endfor %}

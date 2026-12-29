@@ -1,0 +1,28 @@
+# Installs Ghostty and gives it the terminal theme and font. The settings go
+# in their own file, loaded from Ghostty's main config, so the main config
+# stays free for hand edits.
+
+- name: Install Ghostty
+  ansible.builtin.apt:
+    name: ghostty
+    cache_valid_time: 3600
+  become: true
+
+- name: Create Ghostty config directory
+  ansible.builtin.file:
+    path: "{{ home }}/.config/ghostty"
+    state: directory
+    mode: "0755"
+
+- name: Write Ghostty theme and font
+  ansible.builtin.template:
+    src: ubuntu-setup.j2
+    dest: "{{ home }}/.config/ghostty/ubuntu-setup"
+    mode: "0644"
+
+- name: Load them from Ghostty's config
+  ansible.builtin.lineinfile:
+    path: "{{ home }}/.config/ghostty/config"
+    line: config-file = ubuntu-setup
+    create: true
+    mode: "0644"

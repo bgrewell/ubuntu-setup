@@ -1,0 +1,23 @@
+# Graphite: neutral dark gray background with muted, readable colors.
+# palette: 16 colors, 0-7 normal and 8-15 bright.
+name: Graphite
+background: "#232323"
+foreground: "#d4d4d4"
+cursor: "#d4d4d4"
+palette:
+  - "#2e2e2e"
+  - "#e06c75"
+  - "#98c379"
+  - "#e5c07b"
+  - "#61afef"
+  - "#c678dd"
+  - "#56b6c2"
+  - "#c8c8c8"
+  - "#5c5c5c"
+  - "#ef7b84"
+  - "#a9d48a"
+  - "#f0cf8c"
+  - "#74bdf7"
+  - "#d68fea"
+  - "#6fcbd6"
+  - "#ffffff"

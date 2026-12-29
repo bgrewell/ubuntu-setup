@@ -1,0 +1,6 @@
+- name: Install fonts
+  ansible.builtin.apt:
+    name: "{{ font_packages }}"
+    cache_valid_time: 3600
+  become: true
+  when: font_packages | length > 0

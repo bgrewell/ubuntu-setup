@@ -1,0 +1,26 @@
+# Applies the theme and font to the default profile of Ptyxis (Ubuntu's
+# terminal since 25.10) and of GNOME Terminal, whichever are installed.
+# Other profiles are left alone. Needs the desktop session's bus: run over
+# SSH it uses the logged-in session's, and skips itself without one.
+
+- name: Skip without a desktop session
+  ansible.builtin.debug:
+    msg: No desktop session bus; terminal settings skipped
+  when: not has_session_bus
+
+- name: Configure terminals
+  when: has_session_bus
+  environment: "{{ session_env }}"
+  block:
+    - name: List settings schemas
+      ansible.builtin.command: gsettings list-schemas
+      register: schemas
+      changed_when: false
+
+    - name: Configure Ptyxis
+      ansible.builtin.include_tasks: ptyxis.yml
+      when: "'org.gnome.Ptyxis' in schemas.stdout_lines"
+
+    - name: Configure GNOME Terminal
+      ansible.builtin.include_tasks: gnome-terminal.yml
+      when: "'org.gnome.Terminal.ProfilesList' in schemas.stdout_lines"

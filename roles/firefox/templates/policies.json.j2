@@ -1,0 +1,7 @@
+{% set settings = {} %}
+{% for ext in firefox_extensions %}
+{%   set _ = settings.update({ext.id: {
+       'installation_mode': 'normal_installed',
+       'install_url': 'https://addons.mozilla.org/firefox/downloads/latest/' ~ ext.slug ~ '/latest.xpi'}}) %}
+{% endfor %}
+{{ {'policies': {'ExtensionSettings': settings}} | to_nice_json(indent=2) }}

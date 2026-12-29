@@ -1,0 +1,25 @@
+# Defaults for every machine. Per-machine overrides go in
+# ~/.config/ubuntu-setup/config.yml, which takes precedence and is never
+# touched by updates. Example:
+#
+#   terminal_font: Fira Code
+#   terminal_font_size: 13
+#   font_packages: [fonts-firacode]
+
+# Claude Code release channel for a fresh install: stable or latest.
+claude_code_channel: stable
+
+# Fonts: apt packages to install, and the font every terminal uses.
+font_packages: [fonts-jetbrains-mono]
+terminal_font: JetBrains Mono
+terminal_font_size: 12
+
+# Terminal color theme: a file in themes/, without .yml.
+terminal_theme: graphite
+
+# Firefox extensions installed through Firefox's enterprise policy. The id
+# and the addons.mozilla.org slug are on the extension's AMO page.
+firefox_extensions:
+  - name: 1Password
+    id: "{d634138d-c276-4fc8-924b-40a0ea21d284}"
+    slug: 1password-x-password-manager

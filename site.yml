@@ -1,0 +1,51 @@
+# Applies every role to the local machine. setup.sh runs it; each role's
+# tag is also its name on the `ubuntu-setup` command line.
+- name: Ubuntu setup
+  hosts: localhost
+  gather_facts: true
+  gather_subset: [min]
+
+  pre_tasks:
+    - name: Set home directory
+      ansible.builtin.set_fact:
+        home: "{{ ansible_facts.env.HOME }}"
+      tags: [always]
+
+    - name: Load defaults
+      ansible.builtin.include_vars: config/defaults.yml
+      tags: [always]
+
+    - name: Load terminal theme
+      ansible.builtin.include_vars:
+        file: "themes/{{ terminal_theme }}.yml"
+        name: theme
+      tags: [always]
+
+    - name: Find the desktop session bus
+      ansible.builtin.stat:
+        path: "/run/user/{{ ansible_facts.user_uid }}/bus"
+      register: session_bus
+      tags: [always]
+
+    - name: Set session environment
+      ansible.builtin.set_fact:
+        session_env:
+          DBUS_SESSION_BUS_ADDRESS: >-
+            {{ lookup('env', 'DBUS_SESSION_BUS_ADDRESS')
+               or 'unix:path=/run/user/' ~ ansible_facts.user_uid ~ '/bus' }}
+        has_session_bus: "{{ lookup('env', 'DBUS_SESSION_BUS_ADDRESS') != '' or session_bus.stat.exists }}"
+      tags: [always]
+
+  roles:
+    - role: claude_code
+      tags: [claude-code]
+    - role: fonts
+      tags: [fonts]
+    - role: ghostty
+      tags: [ghostty]
+    - role: terminal
+      tags: [terminal]
+    - role: firefox
+      tags: [firefox]
+    - role: timeshift
+      tags: [timeshift]
