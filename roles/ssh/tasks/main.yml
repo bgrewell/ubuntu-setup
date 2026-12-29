@@ -33,3 +33,54 @@
       ssh_authorized_keys is empty; no keys authorized. Set it in
       ~/.config/ubuntu-setup/config.yml or UBUNTU_SETUP_SSH_KEYS.
   when: ssh_authorized_keys | length == 0
+
+# Password login is turned off for this account only, and only while its
+# authorized_keys holds at least one key, so the account cannot be left
+# without a way in. Other accounts keep the system's setting.
+- name: Count authorized keys
+  ansible.builtin.shell:
+    cmd: grep -cE '^[^#[:space:]]' "$HOME/.ssh/authorized_keys" || true
+  register: authorized_key_count
+  changed_when: false
+
+- name: Disable SSH password login for {{ ansible_facts.user_id }}
+  when: ssh_disable_password_auth and (authorized_key_count.stdout | int) > 0
+  become: true
+  block:
+    - name: Write sshd drop-in
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/60-ubuntu-setup.conf
+        mode: "0644"
+        content: |
+          # Managed by ubuntu-setup: key-only login for {{ ansible_facts.user_id }}.
+          Match User {{ ansible_facts.user_id }}
+              PasswordAuthentication no
+              KbdInteractiveAuthentication no
+      register: sshd_dropin
+
+    - name: Check sshd config
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+  rescue:
+    - name: Remove the drop-in sshd rejected
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/60-ubuntu-setup.conf
+        state: absent
+
+    - name: Report the rejected drop-in
+      ansible.builtin.fail:
+        msg: sshd rejected the drop-in; removed it, password login unchanged
+
+- name: Keep SSH password login
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/60-ubuntu-setup.conf
+    state: absent
+  become: true
+  register: sshd_dropin_removed
+  when: not ssh_disable_password_auth or (authorized_key_count.stdout | int) == 0
+
+- name: Reload sshd
+  ansible.builtin.command: systemctl try-reload-or-restart ssh.service
+  become: true
+  when: (sshd_dropin is changed) or (sshd_dropin_removed is changed)
