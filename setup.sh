@@ -67,12 +67,25 @@ elif ! grep -qs '^ssh_authorized_keys:' "$USER_CONFIG" \
     fi
 fi
 
+# WireGuard client config: a path, never stored. Asked for only when the
+# wireguard role is requested by name.
+WG_CONF="${UBUNTU_SETUP_WIREGUARD_CONF:-}"
+if [ -z "$WG_CONF" ] && [ -t 0 ] && printf '%s\n' "${TAGS[@]}" | grep -qx wireguard; then
+    read -r -e -p "Path to the WireGuard client .conf (blank to skip): " WG_CONF
+fi
+if [ -n "$WG_CONF" ]; then
+    WG_CONF="${WG_CONF/#\~/$HOME}"
+    [ -f "$WG_CONF" ] || die "no such file: $WG_CONF"
+    WG_CONF="$(readlink -f "$WG_CONF")"
+fi
+
 say "Installing Ansible collections"
 ansible-galaxy collection install -r "$ROOT/requirements.yml" >/dev/null
 
 # shellcheck disable=SC2054 # "localhost," is an inline inventory
 ARGS=(-i localhost, -c local "$ROOT/site.yml")
 [ -f "$USER_CONFIG" ] && ARGS+=(-e "@$USER_CONFIG")
+[ -n "$WG_CONF" ] && ARGS+=(-e "$(python3 -c 'import json, sys; print(json.dumps({"wireguard_conf": sys.argv[1]}))' "$WG_CONF")")
 [ -n "$SSH_KEYS_JSON" ] && ARGS+=(-e "{\"ssh_authorized_keys\": $SSH_KEYS_JSON}")
 [ ${#TAGS[@]} -gt 0 ] && ARGS+=(--tags "$(IFS=,; echo "${TAGS[*]}")")
 # Ask for the sudo password once, unless sudo needs none (NOPASSWD).

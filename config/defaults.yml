@@ -32,6 +32,11 @@ ssh_authorized_keys: []
 # Turn off SSH password login for this account once it has a key.
 ssh_disable_password_auth: true
 
+# WireGuard: the NetworkManager connection (and interface) name for an
+# imported client config. The config itself is never stored here: give its
+# path in UBUNTU_SETUP_WIREGUARD_CONF, or run `ubuntu-setup wireguard`.
+wireguard_name: unifi
+
 # Firefox extensions installed through Firefox's enterprise policy. The id
 # and the addons.mozilla.org slug are on the extension's AMO page.
 firefox_extensions:

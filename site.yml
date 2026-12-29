@@ -49,6 +49,8 @@
       tags: [dock]
     - role: ssh
       tags: [ssh]
+    - role: wireguard
+      tags: [wireguard]
     - role: firefox
       tags: [firefox]
     - role: timeshift

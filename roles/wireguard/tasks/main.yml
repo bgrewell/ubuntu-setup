@@ -1,0 +1,76 @@
+# Installs wireguard-tools and, when given a WireGuard client config (the
+# .conf a UniFi gateway's WireGuard VPN server generates per client),
+# imports it into NetworkManager as a VPN to switch on from the system menu.
+#
+# The config holds a private key: it never enters this repository. It is
+# read from the path in wireguard_conf (UBUNTU_SETUP_WIREGUARD_CONF, or asked
+# for by `ubuntu-setup wireguard`), and NetworkManager keeps it in root-only
+# files (/etc/netplan/90-NM-*.yaml on Ubuntu). An existing connection of the
+# same name is left alone.
+
+- name: Install WireGuard tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    cache_valid_time: 3600
+  become: true
+
+- name: Import WireGuard connection
+  when: wireguard_conf | default('') | length > 0
+  block:
+    - name: Check connection name
+      ansible.builtin.assert:
+        that: wireguard_name is match('^[A-Za-z0-9_-]{1,15}$')
+        fail_msg: wireguard_name must be 1-15 letters, digits, - or _ (it names the interface)
+        quiet: true
+
+    - name: Check the config file
+      ansible.builtin.stat:
+        path: "{{ wireguard_conf | expanduser }}"
+      register: wg_conf_file
+      failed_when: not wg_conf_file.stat.exists
+
+    - name: List NetworkManager connections
+      ansible.builtin.command: nmcli -g NAME connection show
+      register: nm_connections
+      changed_when: false
+
+    - name: Import {{ wireguard_name }}
+      when: wireguard_name not in nm_connections.stdout_lines
+      become: true
+      block:
+        - name: Create a root-only staging directory
+          ansible.builtin.file:
+            path: "/run/ubuntu-setup-{{ wireguard_name }}"
+            state: directory
+            mode: "0700"
+
+        # nmcli names the connection and interface after the file.
+        - name: Stage the config
+          ansible.builtin.copy:
+            src: "{{ wireguard_conf | expanduser }}"
+            dest: "/run/ubuntu-setup-{{ wireguard_name }}/{{ wireguard_name }}.conf"
+            mode: "0600"
+          no_log: true
+
+        - name: Import into NetworkManager
+          ansible.builtin.command: >-
+            nmcli connection import type wireguard
+            file /run/ubuntu-setup-{{ wireguard_name }}/{{ wireguard_name }}.conf
+          no_log: true
+
+        - name: Connect only on request
+          ansible.builtin.command: nmcli connection modify {{ wireguard_name }} connection.autoconnect no
+
+      always:
+        - name: Remove the staged config
+          ansible.builtin.file:
+            path: "/run/ubuntu-setup-{{ wireguard_name }}"
+            state: absent
+          become: true
+
+    - name: WireGuard connection ready
+      ansible.builtin.debug:
+        msg: >-
+          "{{ wireguard_name }}" is in NetworkManager: switch it on from the
+          system menu, or nmcli connection up {{ wireguard_name }}. The .conf
+          is no longer needed here; keep it somewhere safe, such as 1Password.
