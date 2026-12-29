@@ -18,6 +18,12 @@ packages:
   - python3-pip
   - python3-dev
   - pipx
+  - build-essential
+  - clang
+  - cmake
+  - shellcheck
+  - git-lfs
+  - btop
 
 # Vendor apt repositories and the packages each provides. Keys are fetched
 # from key_url; Signed-By pins each repository to its own key.
@@ -46,12 +52,69 @@ apt_repos:
     components: main
     architectures: amd64,arm64,armhf
     packages: [code]
+  - name: tailscale
+    key_url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts.distribution_release }}.noarmor.gpg"
+    keyring: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    uri: https://pkgs.tailscale.com/stable/ubuntu
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: main
+    packages: [tailscale]
+  - name: hashicorp
+    key_url: https://apt.releases.hashicorp.com/gpg
+    keyring: /usr/share/keyrings/hashicorp-archive-keyring.gpg
+    uri: https://apt.releases.hashicorp.com
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: main
+    packages: [vault]
+  # Rex (superlogical.com/rex). Ubuntu's archive has an unrelated "rex"
+  # package; the pin takes rex only from Superlogical's repository, as
+  # Superlogical's own installer does.
+  - name: rex
+    key_url: https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg
+    keyring: /usr/share/keyrings/rex-archive-keyring.gpg
+    uri: https://pkgs.superlogical.com/rex/apt
+    suites: stable
+    components: main
+    packages: [rex]
+    preferences: |
+      Package: rex
+      Pin: origin pkgs.superlogical.com
+      Pin-Priority: 1001
+
+      Package: rex
+      Pin: release *
+      Pin-Priority: -1
 
 # JetBrains IDEs from JetBrains' release tarballs. code is the product code
 # in JetBrains' release API.
 jetbrains_ides:
   - { name: goland, title: GoLand, code: GO }
   - { name: pycharm, title: PyCharm, code: PCP }
+
+# Go tools, built with `go install` into ~/go/bin.
+go_tools:
+  - github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+  - honnef.co/go/tools/cmd/staticcheck@latest
+  - golang.org/x/vuln/cmd/govulncheck@latest
+  - github.com/bufbuild/buf/cmd/buf@latest
+  - google.golang.org/protobuf/cmd/protoc-gen-go@latest
+  - google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+  - connectrpc.com/connect/cmd/protoc-gen-connect-go@latest
+
+# Git. The email address never goes in this repository: set git_user_email
+# in ~/.config/ubuntu-setup/config.yml.
+git_user_name: Benjamin Grewell
+git_user_email: ""
+git_global_config:
+  init.defaultBranch: main
+  fetch.prune: "true"
+
+# Bash: directories put on PATH, and aliases.
+bash_path_dirs:
+  - $HOME/.local/bin
+  - /usr/local/go/bin
+  - $HOME/go/bin
+bash_aliases: {}
 
 # Claude Code release channel for a fresh install: stable or latest.
 claude_code_channel: stable

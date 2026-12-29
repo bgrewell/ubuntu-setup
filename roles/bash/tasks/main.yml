@@ -1,0 +1,36 @@
+# Writes ~/.bashrc.d/ubuntu-setup.sh (PATH, nvm, aliases) and has ~/.bashrc
+# source every file in ~/.bashrc.d, so local additions can sit beside it.
+
+- name: Create ~/.bashrc.d
+  ansible.builtin.file:
+    path: "{{ home }}/.bashrc.d"
+    state: directory
+    mode: "0755"
+
+- name: Write shell settings
+  ansible.builtin.copy:
+    dest: "{{ home }}/.bashrc.d/ubuntu-setup.sh"
+    mode: "0644"
+    content: |
+      # Managed by ubuntu-setup; changes here are overwritten on the next run.
+      # Local additions go in another file in ~/.bashrc.d.
+      {% for dir in bash_path_dirs %}
+      case ":$PATH:" in *":{{ dir }}:"*) ;; *) export PATH="{{ dir }}:$PATH" ;; esac
+      {% endfor %}
+
+      export NVM_DIR="$HOME/.nvm"
+      [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+      [ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
+      {% for name, command in bash_aliases.items() %}
+      alias {{ name }}={{ command | quote }}
+      {% endfor %}
+
+- name: Source ~/.bashrc.d from ~/.bashrc
+  ansible.builtin.blockinfile:
+    path: "{{ home }}/.bashrc"
+    marker: "# {mark} ubuntu-setup"
+    block: |
+      for f in "$HOME"/.bashrc.d/*.sh; do
+          [ -r "$f" ] && . "$f"
+      done
+      unset f

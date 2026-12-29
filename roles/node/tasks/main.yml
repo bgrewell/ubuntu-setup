@@ -1,0 +1,40 @@
+# Installs nvm (latest release) into ~/.nvm, or updates it, then the current
+# Node.js LTS as the default. Shells load nvm from the bash role's snippet;
+# the nvm installer is told not to edit ~/.bashrc itself.
+
+- name: Find the latest nvm release
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/nvm-sh/nvm/releases/latest
+    return_content: true
+  register: nvm_release
+
+- name: Read the installed nvm version
+  ansible.builtin.shell:
+    cmd: . "$HOME/.nvm/nvm.sh" && nvm --version
+    executable: /bin/bash
+  register: nvm_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install nvm {{ nvm_release.json.tag_name }}
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail;
+      curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/{{ nvm_release.json.tag_name }}/install.sh
+      | PROFILE=/dev/null bash
+    executable: /bin/bash
+  when: nvm_installed.rc != 0 or ('v' ~ nvm_installed.stdout) != nvm_release.json.tag_name
+
+- name: Install the Node.js LTS as default
+  ansible.builtin.shell:
+    cmd: |
+      . "$HOME/.nvm/nvm.sh"
+      before="$(nvm version default)"
+      nvm install --lts >/dev/null
+      nvm alias default 'lts/*' >/dev/null
+      after="$(nvm version default)"
+      echo "$after"
+      [ "$before" = "$after" ] || echo UPDATED
+    executable: /bin/bash
+  register: node_lts
+  changed_when: "'UPDATED' in node_lts.stdout"

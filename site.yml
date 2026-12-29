@@ -43,10 +43,22 @@
       tags: [apt-repos]
     - role: go
       tags: [go]
+    - role: go_tools
+      tags: [go-tools]
+    - role: node
+      tags: [node]
+    - role: incus
+      tags: [incus]
+    - role: git
+      tags: [git]
+    - role: bash
+      tags: [bash]
     - role: jetbrains
       tags: [jetbrains]
     - role: herdr
       tags: [herdr]
+    - role: rex
+      tags: [rex]
     - role: codex
       tags: [codex]
     - role: claude_code

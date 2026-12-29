@@ -1,0 +1,20 @@
+# Starts this user's Rex server at boot (`rex server install`: enables the
+# rex.socket user unit and lingering). The rex package itself comes from
+# Superlogical's apt repository in apt_repos.
+
+- name: Check the Rex server setup
+  ansible.builtin.shell:
+    cmd: |
+      systemctl --user is-enabled rex.socket >/dev/null 2>&1 \
+        && [ -e "/var/lib/systemd/linger/$(id -un)" ]
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid }}"
+  register: rex_server
+  changed_when: false
+  failed_when: false
+
+- name: Install the Rex server
+  ansible.builtin.command: rex server install
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid }}"
+  when: rex_server.rc != 0

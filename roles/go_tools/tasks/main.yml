@@ -1,0 +1,16 @@
+# Installs go_tools with `go install <module>@latest` into ~/go/bin. A run
+# rebuilds each one at its latest version and reports a change only when
+# the binary differs.
+
+- name: Install Go tools
+  ansible.builtin.shell:
+    cmd: |
+      set -euo pipefail
+      bin="$HOME/go/bin/{{ item | regex_replace('@.*$', '') | basename }}"
+      before="$(sha256sum "$bin" 2>/dev/null || true)"
+      /usr/local/go/bin/go install {{ item | quote }}
+      [ "$before" = "$(sha256sum "$bin")" ] || echo CHANGED
+    executable: /bin/bash
+  loop: "{{ go_tools }}"
+  register: go_tool
+  changed_when: "'CHANGED' in go_tool.stdout"

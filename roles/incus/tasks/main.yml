@@ -1,0 +1,16 @@
+# Installs Incus from Ubuntu's archive and lets this user manage it. The
+# group takes effect at the next login. Initializing Incus (storage pool,
+# network) is left to `incus admin init`, since it depends on the disks.
+
+- name: Install Incus
+  ansible.builtin.apt:
+    name: incus
+    cache_valid_time: 3600
+  become: true
+
+- name: Add {{ ansible_facts.user_id }} to incus-admin
+  ansible.builtin.user:
+    name: "{{ ansible_facts.user_id }}"
+    groups: incus-admin
+    append: true
+  become: true

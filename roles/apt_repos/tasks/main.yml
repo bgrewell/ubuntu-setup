@@ -41,11 +41,24 @@
   register: repo_sources
   become: true
 
+# A pin keeps a package coming from its vendor's repository when Ubuntu's
+# archive has a different package of the same name.
+- name: Pin packages to their repositories
+  ansible.builtin.copy:
+    dest: "/etc/apt/preferences.d/{{ item.name }}"
+    mode: "0644"
+    content: "{{ item.preferences }}"
+  loop: "{{ apt_repos | selectattr('preferences', 'defined') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: repo_pins
+  become: true
+
 - name: Update apt cache
   ansible.builtin.apt:
     update_cache: true
   become: true
-  when: repo_keys is changed or repo_sources is changed
+  when: repo_keys is changed or repo_sources is changed or repo_pins is changed
 
 - name: Install packages from vendor repositories
   ansible.builtin.apt:

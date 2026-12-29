@@ -1,0 +1,30 @@
+# Global git settings, identity and Git LFS. The email address comes from
+# the machine's own config (git_user_email), never this repository.
+
+- name: Set global git config
+  community.general.git_config:
+    scope: global
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+  loop: "{{ git_global_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Set default git identity
+  community.general.git_config:
+    scope: global
+    name: "user.{{ item.key }}"
+    value: "{{ item.value }}"
+  loop: "{{ {'name': git_user_name, 'email': git_user_email} | dict2items | rejectattr('value', 'equalto', '') }}"
+  loop_control:
+    label: "user.{{ item.key }}"
+
+- name: Read Git LFS filter
+  ansible.builtin.command: git config --global filter.lfs.process
+  register: git_lfs
+  changed_when: false
+  failed_when: false
+
+- name: Enable Git LFS
+  ansible.builtin.command: git lfs install
+  when: git_lfs.rc != 0

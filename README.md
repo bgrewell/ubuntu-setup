@@ -33,10 +33,16 @@ ubuntu-setup --list         # list roles
 
 | Role | What it does |
 |---|---|
-| `packages` | Installs `packages` from Ubuntu's archive: git, make, just, Python 3 with venv, pip and pipx |
-| `apt-repos` | Adds the vendor apt repositories in `apt_repos` and installs from them: `gh` (GitHub CLI), `cloudflared`, VS Code |
+| `packages` | Installs `packages` from Ubuntu's archive: git, make, just, Python 3 with venv, pip and pipx, build-essential, clang, cmake, shellcheck, Git LFS, btop |
+| `apt-repos` | Adds the vendor apt repositories in `apt_repos` and installs from them: `gh` (GitHub CLI), `cloudflared`, VS Code, Tailscale, Vault, Rex |
+| `go-tools` | Builds `go_tools` with `go install …@latest`: golangci-lint, staticcheck, govulncheck, buf, protoc-gen-go, protoc-gen-go-grpc, protoc-gen-connect-go |
+| `node` | Installs nvm and the current Node.js LTS as the default, or updates them |
+| `incus` | Installs Incus and adds you to `incus-admin` (effective at next login); run `incus admin init` yourself |
+| `git` | Sets `init.defaultBranch`, `fetch.prune`, your name and email, and Git LFS (the email stays in your local config as `git_user_email`) |
+| `bash` | Writes `~/.bashrc.d/ubuntu-setup.sh` (PATH, nvm, `bash_aliases`) and has `~/.bashrc` source `~/.bashrc.d/*.sh` |
 | `go` | Installs the latest Go from go.dev into `/usr/local/go`, replacing an older one; `/usr/local/go/bin` and `~/go/bin` go on PATH for login shells |
 | `jetbrains` | Installs GoLand and PyCharm from JetBrains' release tarballs into `/opt`, with a command and a launcher entry; updates when a newer build is out |
+| `rex` | Starts your [Rex](https://superlogical.com/rex) server at boot (`rex server install`); the `rex` package comes from Superlogical's apt repository, pinned over Ubuntu's unrelated `rex` |
 | `herdr` | Installs herdr with its installer, or runs `herdr update` |
 | `codex` | Installs the OpenAI Codex CLI binary from its latest GitHub release into `~/.local/bin` |
 | `claude-code` | Installs [Claude Code](https://code.claude.com) with the official installer, or runs `claude update` when it is installed |
