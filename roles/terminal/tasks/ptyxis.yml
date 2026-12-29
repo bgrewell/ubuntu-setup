@@ -42,3 +42,14 @@
     - { key: /org/gnome/Ptyxis/font-name, value: "'{{ terminal_font }} {{ terminal_font_size }}'" }
   loop_control:
     label: "{{ item.key }}"
+  register: ptyxis_settings
+
+# Ptyxis runs one process for all its windows, and that process does not see
+# a font installed after it started: it then spaces text out oddly.
+- name: Ask for a Ptyxis restart
+  ansible.builtin.debug:
+    msg: >-
+      Ptyxis settings changed. Close every Ptyxis window and open a new one;
+      a terminal that was already running can show the new font with
+      broken spacing until then.
+  when: ptyxis_settings is changed
